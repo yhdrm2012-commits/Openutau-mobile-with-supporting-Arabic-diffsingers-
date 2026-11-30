@@ -7,42 +7,116 @@ namespace YobArabic.Plugin;
 
 public sealed class ArabicG2p : IG2p
 {
-    private static readonly Dictionary<string, string[]> Map = new(StringComparer.Ordinal)
+    private static readonly Dictionary<char, string[]> Map = new()
     {
-        ["ا"] = new[]{"a"}, ["أ"] = new[]{"a"}, ["إ"] = new[]{"i"}, ["آ"] = new[]{"aa"},
-        ["ب"] = new[]{"b"}, ["ت"] = new[]{"t"}, ["ث"] = new[]{"th"}, ["ج"] = new[]{"j"},
-        ["ح"] = new[]{"hh"}, ["خ"] = new[]{"kh"}, ["د"] = new[]{"d"}, ["ذ"] = new[]{"dh"},
-        ["ر"] = new[]{"r"}, ["ز"] = new[]{"z"}, ["س"] = new[]{"s"}, ["ش"] = new[]{"sh"},
-        ["ص"] = new[]{"s"}, ["ض"] = new[]{"d"}, ["ط"] = new[]{"t"}, ["ظ"] = new[]{"z"},
-        ["ع"] = new[]{"aa"}, ["غ"] = new[]{"gh"}, ["ف"] = new[]{"f"}, ["ق"] = new[]{"q"},
-        ["ك"] = new[]{"k"}, ["ل"] = new[]{"l"}, ["م"] = new[]{"m"}, ["ن"] = new[]{"n"},
-        ["ه"] = new[]{"h"}, ["و"] = new[]{"w"}, ["ي"] = new[]{"y"}, ["ء"] = new[]{"aa"},
-        ["ة"] = new[]{"h"}, ["ى"] = new[]{"a"}, ["ئ"] = new[]{"y"}, ["ؤ"] = new[]{"w"},
-        ["َ"] = new[]{"a"}, ["ُ"] = new[]{"u"}, ["ِ"] = new[]{"i"}, ["ْ"] = new[]{"SP"},
-        ["ّ"] = new[]{"SP"}, ["ً"] = new[]{"a"}, ["ٌ"] = new[]{"u"}, ["ٍ"] = new[]{"i"},
-        ["ـ"] = Array.Empty<string>()
+        ['ا'] = new[] { "aa" },
+        ['أ'] = new[] { "ah" },
+        ['إ'] = new[] { "ih" },
+        ['آ'] = new[] { "aa" },
+
+        ['ب'] = new[] { "b" },
+        ['ت'] = new[] { "t" },
+        ['ث'] = new[] { "th" },
+        ['ج'] = new[] { "jh" },
+        ['ح'] = new[] { "hh" },
+        ['خ'] = new[] { "hh" },
+        ['د'] = new[] { "d" },
+        ['ذ'] = new[] { "dh" },
+        ['ر'] = new[] { "r" },
+        ['ز'] = new[] { "z" },
+        ['س'] = new[] { "s" },
+        ['ش'] = new[] { "sh" },
+        ['ص'] = new[] { "s" },
+        ['ض'] = new[] { "d" },
+        ['ط'] = new[] { "t" },
+        ['ظ'] = new[] { "dh" },
+        ['ع'] = new[] { "aa" },
+        ['غ'] = new[] { "hh" },
+        ['ف'] = new[] { "f" },
+        ['ق'] = new[] { "k" },
+        ['ك'] = new[] { "k" },
+        ['ل'] = new[] { "l" },
+        ['م'] = new[] { "m" },
+        ['ن'] = new[] { "n" },
+        ['ه'] = new[] { "hh" },
+        ['و'] = new[] { "w" },
+        ['ي'] = new[] { "y" },
+        ['ء'] = new[] { "hh" },
+        ['ة'] = new[] { "ah" },
+        ['ى'] = new[] { "aa" },
+        ['ئ'] = new[] { "y" },
+        ['ؤ'] = new[] { "w" },
+
+        ['َ'] = new[] { "ah" },
+        ['ُ'] = new[] { "uh" },
+        ['ِ'] = new[] { "ih" },
+        ['ً'] = new[] { "ah" },
+        ['ٌ'] = new[] { "uh" },
+        ['ٍ'] = new[] { "ih" },
+
+        ['ْ'] = Array.Empty<string>(),
+        ['ّ'] = Array.Empty<string>(),
+        ['ـ'] = Array.Empty<string>()
     };
 
-    private static readonly HashSet<string> Vowels = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> Vowels = new()
     {
-        "a", "aa", "i", "u"
+        "aa", "ae", "ah", "ao", "aw", "ay",
+        "eh", "er", "ey", "ih", "iy",
+        "ow", "oy", "uh", "uw"
+    };
+
+    private static readonly HashSet<string> ValidSymbols = new()
+    {
+        "AP", "SP",
+        "aa", "ae", "ah", "ao", "aw", "ay",
+        "b", "ch", "d", "dh", "dr", "dx",
+        "eh", "er", "ey", "f", "g", "hh",
+        "ih", "iy", "jh", "k", "l", "m",
+        "n", "ng", "ow", "oy", "p", "r",
+        "s", "sh", "t", "th", "tr",
+        "uh", "uw", "v", "w", "y", "z", "zh"
     };
 
     public bool IsValidSymbol(string symbol) =>
-        Vowels.Contains(symbol) || Map.ContainsKey(symbol) || symbol == "SP" || symbol == "AP";
+        ValidSymbols.Contains(symbol);
 
-    public bool IsVowel(string symbol) => Vowels.Contains(symbol);
-    public bool IsGlide(string symbol) => symbol == "y" || symbol == "w";
+    public bool IsVowel(string symbol) =>
+        Vowels.Contains(symbol);
 
-    public string[] Query(string grapheme) =>
-        Map.TryGetValue(grapheme, out var value) ? value : Array.Empty<string>();
+    public bool IsGlide(string symbol) =>
+        symbol == "y" || symbol == "w";
+
+    public string[] Query(string grapheme)
+    {
+        var result = new List<string>();
+
+        foreach (char c in grapheme)
+        {
+            if (Map.TryGetValue(c, out var phones))
+            {
+                result.AddRange(phones);
+            }
+        }
+
+        return result.ToArray();
+    }
 
     public string[] UnpackHint(string hint, char separator = ' ')
     {
-        if (string.IsNullOrWhiteSpace(hint)) return Array.Empty<string>();
+        if (string.IsNullOrWhiteSpace(hint))
+            return Array.Empty<string>();
+
         var result = new List<string>();
-        foreach (var token in hint.Split(separator, StringSplitOptions.RemoveEmptyEntries))
-            if (IsValidSymbol(token)) result.Add(token);
+
+        foreach (var token in hint.Split(
+            separator,
+            StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (IsValidSymbol(token))
+                result.Add(token);
+        }
+
         return result.ToArray();
     }
 }
