@@ -1,5 +1,6 @@
 
 using System;
+using System.Collections.Generic;
 using OpenUtau.Api;
 using OpenUtau.Core.Ustx;
 
@@ -22,27 +23,33 @@ public class YobArabicPhonemizer : Phonemizer
         Note? nextNeighbour,
         Note[] prevs)
     {
-        var output = new Phoneme[notes.Length];
+        var output = new List<Phoneme>();
 
-        for (int i = 0; i < notes.Length; i++)
+        foreach (var note in notes)
         {
-            string lyric = notes[i].lyric ?? "";
-
+            string lyric = note.lyric ?? "";
             string[] symbols = g2p.Query(lyric);
 
-            string phoneme = symbols.Length > 0
-                ? symbols[0]
-                : lyric;
-
-            output[i] = new Phoneme
+            if (symbols.Length == 0)
             {
-                phoneme = phoneme,
-                position = notes[i].position,
-                expressions = new System.Collections.Generic.List<PhonemeExpression>()
-            };
+                symbols = new[] { "SP" };
+            }
+
+            for (int i = 0; i < symbols.Length; i++)
+            {
+                output.Add(new Phoneme
+                {
+                    index = i,
+                    phoneme = symbols[i],
+                    position = note.position,
+                    expressions = new List<PhonemeExpression>()
+                });
+            }
         }
 
-        return new Result { phonemes = output };
+        return new Result
+        {
+            phonemes = output.ToArray()
+        };
     }
 }
-
